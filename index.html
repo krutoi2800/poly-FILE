@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111214">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: wss:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="description" content="Личное пространство для обмена заметками, фотографиями и файлами между устройствами.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="POLY DROP">
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./vendor/supabase.js"></script>
+  <script type="module" src="./app.js"></script>
+  <title>POLY DROP</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="POLY DROP — главная"><img src="./assets/icon-192.png" width="36" height="36" alt=""> <span>POLY DROP</span></a>
+      <div id="account-bar" class="account-bar" hidden>
+        <span id="connection" class="connection" data-state="waiting" role="status"><i></i><span>Подключение</span></span>
+        <button id="logout" type="button" class="icon-button" aria-label="Выйти" title="Выйти"><svg aria-hidden="true"><use href="./assets/icons.svg#logout"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section id="gate" class="gate">
+      <img class="gate-logo" src="./assets/icon-192.png" width="64" height="64" alt="">
+      <h1>Ваш личный<br>POLY DROP<span>.</span></h1>
+      <p class="gate-description">Заметки, ссылки и файлы между вашими устройствами.</p>
+      <div class="panel gate-card">
+        <p id="boot-state" role="status">Подключение…</p>
+        <form id="login" hidden>
+          <h2>Вход в аккаунт</h2>
+          <label for="email">Электронная почта</label>
+          <input id="email" name="email" type="email" autocomplete="username" autocapitalize="off" required placeholder="name@example.com">
+          <label for="password">Пароль</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Введите пароль">
+          <p id="login-error" class="error" role="alert" hidden></p>
+          <button type="submit" class="primary">Войти</button>
+        </form>
+      </div>
+    </section>
+    <div id="workspace" class="workspace" hidden>
+      <section class="intro">
+        <h1>Личное пространство<span>.</span></h1>
+        <p>Передавайте заметки, фото и файлы между устройствами.</p>
+      </section>
+      <section class="panel composer" aria-labelledby="composer-title">
+        <form id="composer">
+          <div class="composer-head"><h2 id="composer-title"><svg aria-hidden="true"><use href="./assets/icons.svg#edit"/></svg> Новая запись</h2><span class="paste-hint"><kbd>Ctrl</kbd> + <kbd>V</kbd></span></div>
+          <label class="sr-only" for="body">Текст записи</label>
+          <textarea id="body" placeholder="Напишите заметку или вставьте ссылку…" maxlength="200000" rows="3"></textarea>
+          <ul id="attachments" class="attachments" aria-label="Выбранные вложения" hidden></ul>
+          <div class="composer-actions">
+            <label class="secondary picker"><input id="files" type="file" multiple><svg aria-hidden="true"><use href="./assets/icons.svg#paperclip"/></svg><span>Прикрепить файл</span></label>
+            <label class="secondary picker"><input id="photos" type="file" accept="image/*" multiple><svg aria-hidden="true"><use href="./assets/icons.svg#image"/></svg><span>Добавить фото</span></label>
+            <button type="submit" id="send" class="primary"><svg aria-hidden="true"><use href="./assets/icons.svg#send"/></svg> Отправить</button>
+          </div>
+        </form>
+        <div id="pending" class="pending" hidden>
+          <div class="pending-top"><span id="pending-text" role="status"></span><strong id="percent"></strong></div>
+          <progress id="progress" value="0" max="100" aria-label="Ход загрузки"></progress>
+          <button id="retry" class="secondary" type="button" hidden>Повторить отправку</button>
+        </div>
+      </section>
+      <section class="feed" aria-labelledby="feed-title">
+        <div class="feed-head">
+          <h2 id="feed-title">Лента</h2>
+          <label class="search"><svg aria-hidden="true"><use href="./assets/icons.svg#search"/></svg><span class="sr-only">Поиск по ленте</span><input id="search" type="search" placeholder="Поиск по ленте"></label>
+        </div>
+        <div id="filters" class="filters" aria-label="Фильтры ленты">
+          <button type="button" data-filter="all" aria-pressed="true">Все</button>
+          <button type="button" data-filter="text" aria-pressed="false">Тексты</button>
+          <button type="button" data-filter="link" aria-pressed="false">Ссылки</button>
+          <button type="button" data-filter="photo" aria-pressed="false">Фото</button>
+          <button type="button" data-filter="file" aria-pressed="false">Файлы</button>
+        </div>
+        <p id="feed-error" class="error" role="status" hidden></p>
+        <div id="entries"></div>
+        <div id="empty" class="empty" role="status"><span class="empty-icon"><svg aria-hidden="true"><use href="./assets/icons.svg#inbox"/></svg></span><strong id="empty-title">Загружаем записи…</strong><span id="empty-note"></span></div>
+      </section>
+    </div>
+  </main>
+  <div id="drop-zone" class="drop-zone" hidden><div><svg aria-hidden="true"><use href="./assets/icons.svg#paperclip"/></svg>Отпустите файлы, чтобы прикрепить</div></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="edit-dialog" class="modal">
+    <form id="edit-form">
+      <h2>Редактировать текст</h2>
+      <label class="sr-only" for="edit-body">Текст записи</label>
+      <textarea id="edit-body" rows="6" maxlength="200000"></textarea>
+      <p id="edit-error" class="error" role="alert" hidden></p>
+      <div class="modal-actions"><button type="button" id="cancel-edit" class="secondary">Отмена</button><button type="submit" class="primary">Сохранить</button></div>
+    </form>
+  </dialog>
+  <dialog id="delete-dialog" class="modal">
+    <form id="delete-form">
+      <h2>Удалить запись?</h2>
+      <p>Запись и её вложения исчезнут на всех устройствах.</p>
+      <p id="delete-error" class="error" role="alert" hidden></p>
+      <div class="modal-actions"><button type="button" id="cancel-delete" class="secondary" autofocus>Отмена</button><button type="submit" class="danger">Удалить</button></div>
+    </form>
+  </dialog>
+  <dialog id="viewer" class="viewer" aria-label="Просмотр фотографии">
+    <div class="viewer-toolbar">
+      <strong id="viewer-name"></strong>
+      <div>
+        <button type="button" class="icon-button" id="zoom-out" title="Уменьшить" aria-label="Уменьшить">−</button>
+        <button type="button" class="icon-button" id="zoom-in" title="Увеличить" aria-label="Увеличить">+</button>
+        <button type="button" class="icon-button" id="viewer-download" title="Скачать оригинал" aria-label="Скачать оригинал"><svg aria-hidden="true"><use href="./assets/icons.svg#download"/></svg></button>
+        <button type="button" class="icon-button" id="close-viewer" title="Закрыть" aria-label="Закрыть"><svg aria-hidden="true"><use href="./assets/icons.svg#close"/></svg></button>
+      </div>
+    </div>
+    <div id="viewer-stage" class="viewer-stage"><p id="viewer-status" role="status">Загружаем оригинал…</p><img id="viewer-image" alt="" hidden></div>
+  </dialog>
+  <noscript>Для работы POLY DROP нужен JavaScript.</noscript>
+</body>
+</html>
